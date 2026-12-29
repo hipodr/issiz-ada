@@ -1,4 +1,7 @@
-# Issız Ada — yeniden başlıyor
+# Talep eşleştirme demosu
 
-Yeni oyun: gemiyle adalara gelen bir kaptan, kahramanın içinde taşınan ordu, kurulan kamplar ve kabilelerle savaşlar.
-Eski hayatta kalma oyunu `eski-oyun` dalında duruyor.
+Firmalar arası satın alma için talep eşleştirme fikrinin test demosu. Tek dosya: `index.html`. Tüm firmalar, fiyatlar ve stoklar uydurmadır.
+
+Canlı: https://hipodr.github.io/issiz-ada/
+
+Eski oyunlar `ada-oyunu` ve `eski-oyun` dallarında duruyor.

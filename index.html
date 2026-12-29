@@ -1,44 +1,267 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<link rel="icon" href="data:,">
-<meta name="theme-color" content="#2a5d78">
-<title>Elli Ada — Ada 1 demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talep eşleştirme demosu</title>
+<meta name="claude:search" content="Firmalar arası satın alma için talep eşleştirme demosu. Alıcı serbest metinle ürün listesi yazar, sayfa uydurma 100 satıcının kademeli fiyat ve stoklarından en ucuz sepeti ve alternatifleri çıkarır. Sade, mobil öncelikli bir araç sayfası; B2B pazar yeri, teklif karşılaştırma, RFQ simülasyonu.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{ /* tek sütun araç sayfası: üstte talep, altında özet, sonra satır kartları */
+  --bg:#f2f5f4;--surface:#fff;--ink:#13211d;--muted:#5b6a65;--line:#d8dfdc;
+  --accent:#0b6b57;--accent-ink:#fff;--soft:#e3efeb;--good:#1a7a48;--warn:#9a5a00;
+  --font:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;
+  --bg:#0f1614;--surface:#18211e;--ink:#e6eeeb;--muted:#9aaaa4;--line:#2b3834;
+  --accent:#3fbf9f;--accent-ink:#06241d;--soft:#1e2f2a;--good:#5fcf8f;--warn:#e0a94a}}
+:root[data-theme="dark"]{color-scheme:dark;
+  --bg:#0f1614;--surface:#18211e;--ink:#e6eeeb;--muted:#9aaaa4;--line:#2b3834;
+  --accent:#3fbf9f;--accent-ink:#06241d;--soft:#1e2f2a;--good:#5fcf8f;--warn:#e0a94a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--font);font-variant-numeric:tabular-nums}
+main{max-width:720px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+button{font:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.muted{color:var(--muted);font-size:14px}
 [hidden]{display:none!important}
-html,body{height:100%;margin:0;background:#2a5d78;color:#f6f0e1;font:600 14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
-#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
-#title{position:fixed;left:14px;top:calc(12px + env(safe-area-inset-top));text-shadow:0 1px 4px rgba(0,0,0,.55);pointer-events:none}
-#title b{display:block;font-size:17px;letter-spacing:.02em}
-#title small{opacity:.85;font-weight:500}
-#hint{position:fixed;left:16px;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));text-align:center;opacity:.85;font-weight:500;text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none}
-#fps{position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top));font-size:12px;opacity:.8}
-#stick{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:radial-gradient(circle,rgba(255,255,255,.05),rgba(255,255,255,.15));pointer-events:none;display:none}
-#knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.8);box-shadow:0 2px 8px rgba(0,0,0,.35)}
-#stick.run{border-color:#ffb347} #stick.run #knob{background:#ffb347}
-#grid{position:fixed;right:12px;top:calc(34px + env(safe-area-inset-top));padding:8px 12px;border:0;border-radius:12px;background:rgba(10,24,32,.6);color:#f6f0e1;font:inherit}
-#grid.off{opacity:.55}
-#animBtn{position:fixed;right:12px;top:calc(76px + env(safe-area-inset-top));padding:8px 12px;border:0;border-radius:12px;background:rgba(10,24,32,.6);color:#f6f0e1;font:inherit}
-#anims{position:fixed;right:12px;top:calc(118px + env(safe-area-inset-top));display:grid;grid-template-columns:1fr 1fr;gap:6px;width:170px}
-#anims button{padding:9px 6px;border:0;border-radius:10px;background:rgba(10,24,32,.7);color:#f6f0e1;font:inherit;font-size:13px}
-#anims button:active{background:#ffb347;color:#1a1a1a}
-#busy{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 18px;border-radius:14px;background:rgba(10,24,32,.75)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
 <body>
-<canvas id="cv"></canvas>
-<div id="title"><b>Elli Ada</b><small>Ada 1 · demo</small></div>
-<div id="fps"></div>
-<div id="stick"><div id="knob"></div></div>
-<div id="hint">Sol taraf: yürü (sonuna kadar it: koş) · sağ taraf: kamerayı döndür · iki parmak: yakınlaştır</div>
-<button id="grid">⬡ Altıgen</button>
-<button id="animBtn">🎬 Hareket</button>
-<div id="anims" hidden></div>
-<div id="busy">Ada yükleniyor…</div>
-<script type="module" src="js/main.js?v=18"></script>
+<main>
+
+<style>
+header h1{margin:0;font-size:22px;font-weight:700;text-wrap:balance}
+.demo{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--warn);font-size:13px;font-weight:600}
+nav{display:flex;gap:6px}
+nav button{flex:1;padding:9px 6px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-weight:600;font-size:15px}
+nav button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+</style>
+<header>
+  <h1>Talep eşleştirme</h1>
+  <div class="demo">Demo verisi: firmalar, fiyatlar ve stoklar uydurma</div>
+</header>
+<nav role="tablist">
+  <button role="tab" data-tab="talep" aria-selected="true">Talep gir</button>
+  <button role="tab" data-tab="talepler" aria-selected="false">Açık talepler</button>
+  <button role="tab" data-tab="katalog" aria-selected="false">Katalog</button>
+</nav>
+
+<style>
+textarea{width:100%;min-height:132px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn{padding:10px 16px;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-weight:700}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.small{padding:6px 10px;font-size:14px;font-weight:600}
+</style>
+<section id="v-talep">
+  <div class="card">
+    <label for="talep"><strong>Ne alacaksınız?</strong> <span class="muted">Her satıra bir ürün, düz yazıyla.</span></label>
+    <textarea id="talep" spellcheck="false">20 adet iPhone 18 Pro Max
+5 AMD Ryzen
+3 tane Logitech mouse
+1 monitör
+2 adet 32GB RAM</textarea>
+    <div class="row">
+      <button class="btn" id="go">Eşleştir</button>
+      <button class="btn ghost" id="clear">Temizle</button>
+    </div>
+  </div>
+
+<style>
+#ozet{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+@media (max-width:420px){#ozet{grid-template-columns:1fr}}
+.tile{border-radius:12px;padding:12px;border:1px solid var(--line);background:var(--surface)}
+.tile.best{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.tile .k{font-size:13px;font-weight:600;opacity:.85}
+.tile .v{font-size:24px;font-weight:700;line-height:1.2;margin:2px 0}
+.tile .s{font-size:13px;opacity:.9}
+</style>
+  <div id="ozet"></div>
+
+<style>
+#satirlar{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.line h2{margin:0;font-size:17px;font-weight:700}
+.raw{font-size:13px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
+.chip{padding:5px 10px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px}
+.chip[aria-pressed="true"]{background:var(--soft);border-color:var(--accent);color:var(--accent);font-weight:700}
+.offer{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line)}
+.offer:first-of-type{margin-top:10px}
+.offer .n{font-weight:600}
+.offer .t{font-weight:700;text-align:right}
+.offer .m{font-size:13px;color:var(--muted)}
+.offer .u{font-size:13px;color:var(--muted);text-align:right}
+.offer.top .t{color:var(--good)}
+.tag{display:inline-block;padding:1px 7px;border-radius:99px;background:var(--soft);color:var(--good);font-size:12px;font-weight:700;margin-left:6px}
+.contact{grid-column:1/-1;margin-top:6px;padding:8px 10px;border-radius:8px;background:var(--soft);font-size:14px}
+.link{border:0;background:none;color:var(--accent);padding:0;font-size:13px;font-weight:600;text-decoration:underline}
+details summary{margin-top:8px;color:var(--accent);font-weight:600;font-size:14px;cursor:pointer}
+.warn{color:var(--warn);font-size:14px;margin-top:8px}
+</style>
+  <div id="satirlar"></div>
+</section>
+
+<style>
+.list{display:flex;flex-direction:column;gap:10px}
+.dem h3,.cat h3{margin:0 0 4px;font-size:16px}
+.dem ul{margin:6px 0 10px;padding-left:18px}
+.prod{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.prod .p{text-align:right;font-weight:600}
+</style>
+<section id="v-talepler" hidden>
+  <p class="muted" style="margin:0 0 10px">Satıcı gözünden: 100 alıcı firmanın açık talepleri. Birini seçip eşleşmesini görebilirsiniz.</p>
+  <div class="list" id="talepler"></div>
+</section>
+<section id="v-katalog" hidden>
+  <p class="muted" style="margin:0 0 10px" id="katbilgi"></p>
+  <div class="list" id="katalog"></div>
+</section>
+
+</main>
+<script>
+/* ---------- veri: 54 ürün, 100 satıcı, 100 alıcı (hepsi uydurma, sabit tohumla üretilir) ---------- */
+const CATS={tel:['Telefon','telefon cep akilli'],lap:['Dizüstü','laptop notebook dizustu bilgisayar'],cpu:['İşlemci','islemci cpu'],
+ram:['RAM','ram bellek'],ssd:['SSD','ssd disk depolama'],gpu:['Ekran kartı','ekran karti gpu'],mon:['Monitör','monitor ekran'],
+mou:['Mouse','mouse fare'],kb:['Klavye','klavye keyboard'],net:['Ağ','router modem ag'],prn:['Yazıcı','yazici printer'],
+aud:['Kulaklık','kulaklik headset'],cam:['Web kamerası','webcam kamera'],tab:['Tablet','tablet']};
+const P=[
+['tel','Apple iPhone 18 Pro Max 256GB Siyah',129999],['tel','Apple iPhone 18 Pro Max 512GB Mavi',149999],['tel','Apple iPhone 18 Pro 256GB Gri',114999],
+['tel','Apple iPhone 17 Pro Max 256GB Siyah',109999],['tel','Apple iPhone 17 256GB Beyaz',74999],['tel','Apple iPhone 16 128GB Siyah',54999],
+['tel','Samsung Galaxy S26 Ultra 512GB Mavi',99999],['tel','Samsung Galaxy S26 Ultra 256GB Siyah',89999],['tel','Samsung Galaxy S26 256GB Gri',59999],
+['tel','Samsung Galaxy A56 128GB Siyah',17999],['tel','Xiaomi 15T Pro 512GB Siyah',34999],['tel','Google Pixel 10 Pro 256GB Beyaz',62999],
+['lap','Apple MacBook Air 13 M4 16GB 256GB',52999],['lap','Apple MacBook Pro 14 M5 16GB 512GB',94999],['lap','Lenovo ThinkPad E14 Gen 6',38999],
+['lap','Dell Latitude 5450',47999],['lap','HP ProBook 450 G10',35999],['lap','Asus Vivobook 15',22999],['lap','MSI Katana 15',49999],
+['cpu','AMD Ryzen 5 7600',7499],['cpu','AMD Ryzen 5 9600X',9999],['cpu','AMD Ryzen 7 9700X',14499],['cpu','AMD Ryzen 7 9800X3D',21999],
+['cpu','AMD Ryzen 9 9950X',27999],['cpu','Intel Core i5-14400F',6999],['cpu','Intel Core Ultra 7 265K',15999],
+['ram','Kingston Fury Beast 16GB DDR5 5600',2899],['ram','Kingston Fury Beast 32GB DDR5 6000',5499],['ram','Corsair Vengeance 32GB DDR5 6000',5799],
+['ram','Crucial 16GB DDR4 3200 SODIMM',1499],
+['ssd','Samsung 990 Pro 1TB NVMe',4999],['ssd','Samsung 990 Pro 2TB NVMe',8999],['ssd','WD Black SN850X 1TB NVMe',4499],['ssd','Kingston NV3 1TB NVMe',2799],
+['gpu','MSI GeForce RTX 5070 12GB',32999],['gpu','Asus GeForce RTX 5060 Ti 16GB',21999],['gpu','Sapphire Radeon RX 9070 XT 16GB',36999],
+['mon','Dell UltraSharp U2724D 27 inç',14999],['mon','LG UltraGear 27GP850 27 inç',12999],['mon','Samsung Odyssey G5 32 inç',11999],
+['mon','AOC 24B2XH 24 inç',3999],['mon','Philips 243V7 24 inç',3799],
+['mou','Logitech MX Master 3S',4499],['mou','Logitech M185 Kablosuz',449],['mou','Logitech G Pro X Superlight 2',5999],
+['kb','Logitech MX Keys S',4999],['kb','Logitech K120',399],
+['net','TP-Link Archer AX55',2999],['prn','HP LaserJet Pro M404dn',11999],['aud','Apple AirPods Pro 3',11999],['aud','Jabra Evolve2 65',8999],
+['cam','Logitech C920 HD Pro',3499],['tab','Apple iPad Air 11 M3 128GB',32999],['tab','Samsung Galaxy Tab S10 FE 128GB',21999]
+].map((a,i)=>({id:i,cat:a[0],name:a[1],base:a[2]}));
+
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const R=rng(20261229), pick=a=>a[Math.floor(R()*a.length)];
+const CITY=['İstanbul','İstanbul','İstanbul','Ankara','İzmir','İzmir','Bursa','Kocaeli','Antalya','Konya','Gaziantep','Kayseri','Adana','Eskişehir'];
+const S_STEM=['Vantor','Kelvo','Zerka','Nubra','Tavix','Oryon','Selvar','Mirtek','Dorvan','Pelka','Ruvis','Halkon','Brisa','Kuvar','Lento','Sarvo','Ymir','Fenda','Gorix','Astel'];
+const S_SUF=['Bilişim','Elektronik','Teknoloji','Bilgisayar','Dijital'];
+const B_STEM=['Arven','Belto','Cendra','Dumar','Elvan','Farmo','Gendo','Hisar','Irmak','Jorvi'];
+const B_SUF=['İnşaat','Lojistik','Tekstil','Gıda','Makina','Yapı','Otomotiv','Sağlık','Eğitim','Enerji'];
+const slug=s=>s.toLocaleLowerCase('tr').replace(/ı/g,'i').replace(/ş/g,'s').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ö/g,'o').replace(/ç/g,'c').replace(/[^a-z0-9]+/g,'');
+const SELLERS=[];
+for(const st of S_STEM)for(const su of S_SUF)SELLERS.push({name:st+' '+su,city:pick(CITY),rating:(3.6+R()*1.4).toFixed(1),upd:Math.floor(R()*R()*10),days:1+Math.floor(R()*6)});
+const roundP=p=>p>1000?Math.round(p/10)*10:Math.round(p);
+const OFFERS=P.map(()=>[]);
+SELLERS.forEach((s,si)=>{P.forEach(p=>{if(R()<0.24){
+  const price=roundP(p.base*(0.93+R()*0.17));
+  OFFERS[p.id].push({s:si,price,d1:0.02+R()*0.03,d2:0.05+R()*0.05,stock:Math.floor(R()*R()*320)+ (R()<0.15?0:2)});
+}})});
+const unit=(o,q)=>roundP(o.price*(q>=50?1-o.d2:q>=10?1-o.d1:1));
+const tier=q=>q>=50?'50+ adet fiyatı':q>=10?'10–49 adet fiyatı':'1–9 adet fiyatı';
+const BUYERS=[];
+for(const st of B_STEM)for(const su of B_SUF){
+  const n=2+Math.floor(R()*3),lines=[],seen={};
+  while(lines.length<n){const p=pick(P);if(seen[p.id])continue;seen[p.id]=1;
+    lines.push(pick([1,2,3,5,5,10,20,50,100])+' adet '+p.name.split(' ').slice(0,p.cat==='tel'?5:4).join(' '))}
+  BUYERS.push({name:st+' '+su,city:pick(CITY),ago:Math.floor(R()*72)+1,lines});
+}
+
+/* ---------- eşleştirme: metin -> satırlar -> katalog adayları ---------- */
+const norm=s=>s.toLocaleLowerCase('tr').replace(/ı/g,'i').replace(/ş/g,'s').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ö/g,'o').replace(/ç/g,'c').replace(/[^a-z0-9]+/g,' ').trim();
+P.forEach(p=>{const base=norm(p.name).split(' ');const set=new Set(base);
+  base.forEach(t=>{(t.match(/[a-z]+|\d+/g)||[]).forEach(x=>{if(/^\d+$/.test(x)||x.length>1)set.add(x)})});
+  norm(CATS[p.cat][1]).split(' ').forEach(t=>set.add(t));
+  p.tok=set;p.len=base.length;p.joined=base.join('')});
+const STOP=new Set('tane adet ad pcs ve ile icin lazim istiyorum alacagim alinacak renk renkli model modelinden marka bilmem ne falan gibi olsun de da bir'.split(' '));
+const WORDNUM={bir:1,iki:2,uc:3,dort:4,bes:5,alti:6,yedi:7,sekiz:8,dokuz:9,on:10};
+const UNITS=new Set(['gb','tb','mb','inc','hz','mm','cm','w','mah']);
+function parseLine(raw){
+  let s=norm(raw),qty=1,m;
+  if(m=s.match(/\b(\d+)\s*(tane|adet|ad|pcs)\b/)){qty=+m[1];s=s.replace(m[0],' ')}
+  else if(m=s.match(/\b(bir|iki|uc|dort|bes|alti|yedi|sekiz|dokuz|on)\s+(tane|adet)\b/)){qty=WORDNUM[m[1]];s=s.replace(m[0],' ')}
+  else if(m=s.match(/\b(\d+)\s*x\b/)||s.match(/\bx\s*(\d+)\b/)){qty=+m[1];s=s.replace(m[0],' ')}
+  else if((m=s.match(/^(\d+)\s+([a-z0-9]+)/))&&!UNITS.has(m[2])&&+m[1]<100000){qty=+m[1];s=s.slice(m[1].length)}
+  const toks=s.split(' ').filter(t=>t&&!STOP.has(t));
+  if(!toks.length)return null;
+  let best=0,scored=[];
+  for(const p of P){let hit=0,word=false;
+    for(const t of toks){const num=/^\d+$/.test(t);let ok=p.tok.has(t);
+      if(!ok&&!num&&t.length>=3)for(const x of p.tok)if(x.startsWith(t)){ok=true;break}
+      if(!ok&&!num&&t.length>=4&&p.joined.includes(t))ok=true;
+      if(ok){hit++;if(!num)word=true}}
+    if(!word)continue;const sc=hit/toks.length;if(sc>best)best=sc;scored.push([sc,p])}
+  const cands=best>=0.5?scored.filter(x=>x[0]===best).map(x=>x[1]).sort((a,b)=>a.len-b.len||a.id-b.id):[];
+  return{raw:raw.trim(),qty:Math.max(1,qty),cands,sel:cands.length?cands[0].id:null,partial:best<1};
+}
+const eligible=(pid,q)=>OFFERS[pid].filter(o=>o.stock>=q).map(o=>({o,u:unit(o,q),tot:unit(o,q)*q})).sort((a,b)=>a.tot-b.tot);
+
+/* ---------- arayüz ---------- */
+const $=id=>document.getElementById(id), TL=n=>new Intl.NumberFormat('tr-TR').format(Math.round(n))+' TL';
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const updTxt=d=>d===0?'bugün güncellendi':d+' gün önce güncellendi';
+let LINES=[];
+function run(){LINES=$('talep').value.split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean).map(parseLine).filter(Boolean);render()}
+function offerHtml(e,q,top,li){const s=SELLERS[e.o.s];
+  return `<div class="offer${top?' top':''}"><div class="n">${s.name}${top?'<span class="tag">en uygun</span>':''}</div><div class="t">${TL(e.tot)}</div>
+  <div class="m">${s.city} · ${s.rating}★ · ${updTxt(s.upd)}<br>Stok ${e.o.stock} · ${s.days} günde teslim · <button class="link" data-contact="${li}-${e.o.s}">İletişim</button></div>
+  <div class="u">${q>1?TL(e.u)+' / adet<br>':''}${tier(q)}</div>
+  <div class="contact" id="c-${li}-${e.o.s}" hidden>satis@${slug(s.name)}.demo · ${s.city}<br><span class="muted">Demo: gerçek bir firma değil. Gerçek sistemde buradan satıcıya yazar ya da ararsınız.</span></div></div>`}
+function render(){
+  const out=[];let cheap=0,dear=0,ok=0,sellersUsed=new Set(),perLine=[];
+  LINES.forEach((L,li)=>{
+    if(L.sel===null){out.push(`<div class="card line"><h2>${esc(L.raw)}</h2><div class="warn">Katalogda eşleşen ürün bulunamadı. Marka ya da model adını yazmayı deneyin.</div></div>`);return}
+    const p=P[L.sel],el=eligible(p.id,L.qty);
+    let h=`<div class="card line"><h2>${L.qty} × ${p.name}</h2><div class="raw">Yazdığınız: “${esc(L.raw)}” · ${CATS[p.cat][0]}</div>`;
+    if(L.cands.length>1)h+=`<div class="raw" style="margin-top:8px">${L.cands.length} ürün uyuyor${L.partial?' (tam eşleşme yok, en yakınlar)':''}. Hangisi?</div><div class="chips">`+
+      L.cands.map(c=>`<button class="chip" aria-pressed="${c.id===L.sel}" data-line="${li}" data-pid="${c.id}">${c.name}</button>`).join('')+`</div>`;
+    else if(L.partial)h+=`<div class="warn">Tam eşleşme yok, en yakın ürün gösteriliyor.</div>`;
+    if(!el.length){const mx=Math.max(0,...OFFERS[p.id].map(o=>o.stock));
+      h+=`<div class="warn">${L.qty} adedi tek başına karşılayan satıcı yok. En yüksek stok: ${mx} adet (${OFFERS[p.id].length} satıcıda var).</div>`}
+    else{ok++;cheap+=el[0].tot;dear+=el[el.length-1].tot;sellersUsed.add(el[0].o.s);perLine.push({pid:p.id,q:L.qty});
+      h+=el.slice(0,3).map((e,i)=>offerHtml(e,L.qty,i===0,li)).join('');
+      if(el.length>3)h+=`<details><summary>Diğer ${el.length-3} teklif</summary>${el.slice(3).map(e=>offerHtml(e,L.qty,false,li)).join('')}</details>`}
+    out.push(h+'</div>')});
+  $('satirlar').innerHTML=out.join('')||'<div class="card muted">Yukarıya bir talep yazıp Eşleştir’e basın.</div>';
+  if(!ok){$('ozet').innerHTML='';return}
+  let single=null;
+  SELLERS.forEach((s,si)=>{let tot=0;for(const l of perLine){const o=OFFERS[l.pid].find(o=>o.s===si&&o.stock>=l.q);if(!o){tot=-1;break}tot+=unit(o,l.q)*l.q}
+    if(tot>=0&&(!single||tot<single.tot))single={si,tot}});
+  const save=dear>cheap?Math.round((1-cheap/dear)*100):0;
+  $('ozet').innerHTML=`<div class="tile best"><div class="k">En ucuz sepet</div><div class="v">${TL(cheap)}</div>
+    <div class="s">${ok} kalem, ${sellersUsed.size} satıcıdan${save?` · en pahalı tekliflere göre %${save} ucuz`:''}</div></div>
+    <div class="tile"><div class="k">Tek satıcıdan</div>`+(perLine.length<2?`<div class="s" style="margin-top:6px">Tek kalemde fark yok.</div>`:
+    single?`<div class="v">${TL(single.tot)}</div><div class="s">${SELLERS[single.si].name} · fark ${TL(single.tot-cheap)}</div>`
+    :`<div class="s" style="margin-top:6px">Listenin tamamını stoktan karşılayan tek satıcı yok.</div>`)+`</div>`;
+}
+function showTab(t){if(!['talep','talepler','katalog'].includes(t))t='talep';
+  ['talep','talepler','katalog'].forEach(x=>{$('v-'+x).hidden=x!==t});
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t))}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.tab){location.hash=b.dataset.tab;showTab(b.dataset.tab)}
+  else if(b.id==='go')run();
+  else if(b.id==='clear'){$('talep').value='';run();$('talep').focus()}
+  else if(b.dataset.pid){LINES[+b.dataset.line].sel=+b.dataset.pid;render()}
+  else if(b.dataset.contact){const c=$('c-'+b.dataset.contact);c.hidden=!c.hidden}
+  else if(b.dataset.buyer){$('talep').value=BUYERS[+b.dataset.buyer].lines.join('\n');run();location.hash='talep';showTab('talep');scrollTo(0,0)}
+  else if(b.dataset.add){const t=$('talep');t.value=(t.value.trim()?t.value.trim()+'\n':'')+'1 adet '+P[+b.dataset.add].name;run();b.textContent='Eklendi';setTimeout(()=>b.textContent='Listeye ekle',1200)}
+});
+addEventListener('hashchange',()=>showTab(location.hash.slice(1)));
+
+$('talepler').innerHTML=BUYERS.map((b,i)=>`<div class="card dem"><h3>${b.name}</h3><div class="muted">${b.city} · ${b.ago} saat önce</div>
+  <ul>${b.lines.map(l=>`<li>${l}</li>`).join('')}</ul><button class="btn small ghost" data-buyer="${i}">Eşleşmesini gör</button></div>`).join('');
+$('katbilgi').textContent=`${P.length} ürün, ${SELLERS.length} satıcı, ${OFFERS.reduce((a,o)=>a+o.length,0)} teklif. Fiyat, en düşük 1 adet fiyatıdır.`;
+$('katalog').innerHTML=Object.keys(CATS).map(c=>`<div class="card cat"><h3>${CATS[c][0]}</h3>`+P.filter(p=>p.cat===c).map(p=>{
+  const o=OFFERS[p.id],mn=o.length?Math.min(...o.map(x=>x.price)):0;
+  return `<div class="prod"><div>${p.name}<div class="muted">${o.length} satıcı</div></div><div class="p">${o.length?TL(mn):'—'}<br><button class="link" data-add="${p.id}">Listeye ekle</button></div></div>`}).join('')+`</div>`).join('');
+showTab(location.hash.slice(1));run();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
